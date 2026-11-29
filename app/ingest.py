@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pandas as pd
 
+import db
+
 ROOT = Path(__file__).resolve().parent.parent
 XLSX = ROOT / "Sponsor Dataset.xlsx"
 DB = ROOT / "data" / "risa.db"
@@ -60,12 +62,12 @@ VIEWS = {
 def ensure_task_schema(db_path=DB):
     """Tasks + suggestion state for the Actions workflow. Idempotent migration (adds missing columns,
     maps the legacy 'open' status to 'todo')."""
-    con = sqlite3.connect(db_path)
+    con = db.connect(db_path)
     con.execute("""CREATE TABLE IF NOT EXISTS tasks (
         task_id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, owner_name TEXT, due_date TEXT,
         linked_entity TEXT, rationale TEXT, status TEXT DEFAULT 'todo',
         created_at TEXT DEFAULT (datetime('now','localtime')))""")
-    have = {r[1] for r in con.execute("PRAGMA table_info(tasks)")}
+    have = set(db.table_columns(con, "tasks"))
     for col, decl in [("suggestion_key", "TEXT"), ("kind", "TEXT"), ("entity_ids", "TEXT"),
                       ("priority", "TEXT"), ("updated_at", "TEXT")]:
         if col not in have:
@@ -81,10 +83,11 @@ def ensure_task_schema(db_path=DB):
 def _active_upload_frames(db_path):
     """Frames of the active uploaded dataset, or None to use the bundled original."""
     try:
-        con = sqlite3.connect(db_path)
-        row = con.execute("SELECT name, content FROM datasets WHERE active = 1").fetchone()
-        con.close()
-    except sqlite3.Error:
+        with db.connect(db_path) as con:
+            if "active" not in db.table_columns(con, "datasets"):
+                return None
+            row = con.execute("SELECT name, content FROM datasets WHERE active = 1").fetchone()
+    except Exception:
         return None
     if not row:
         return None
@@ -98,7 +101,7 @@ MANAGE_TABLES = ("campaign_settings", "user_campaigns", "campaign_events", "chan
 def ensure_manage_schema(db_path=DB):
     """Campaign-management overlay. Source tables stay as the dataset defines them; app edits live here
     (and as appended opp_history versions). App-created campaigns are re-merged into `campaigns` after a reset."""
-    con = sqlite3.connect(db_path)
+    con = db.connect(db_path)
     con.executescript("""
     CREATE TABLE IF NOT EXISTS campaign_settings (
         sponsor_campaign_id TEXT PRIMARY KEY, owner_id TEXT, owner_name TEXT,
@@ -118,27 +121,22 @@ def ensure_manage_schema(db_path=DB):
     CREATE TABLE IF NOT EXISTS datasets (
         id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, content BLOB, report_json TEXT, active INTEGER DEFAULT 0,
         uploaded_at TEXT DEFAULT (datetime('now','localtime')), applied_at TEXT);
+    CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT);
     CREATE TABLE IF NOT EXISTS change_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT, entity_type TEXT, entity_id TEXT, field TEXT, old TEXT, new TEXT,
         note TEXT, ref TEXT, effective_date TEXT, actor TEXT, created_at TEXT DEFAULT (datetime('now','localtime')));
     """)
-    cols = [r[1] for r in con.execute("PRAGMA table_info(campaigns)")]
-    if cols:  # merge app-created campaigns back after the source table was replaced
+    cols = db.table_columns(con, "campaigns")
+    missing = cols and con.execute("SELECT COUNT(*) FROM user_campaigns WHERE sponsor_campaign_id NOT IN "
+                                   "(SELECT sponsor_campaign_id FROM campaigns)").fetchone()[0]
+    if missing:  # merge app-created campaigns back after the source table was replaced (skip no-op statements:
+        # on Postgres even a zero-row INSERT fires the statement trigger and would look like a data change)
         con.execute("INSERT INTO campaigns (campaign_name, channel, objective, audience, owner_name, planned_start_at, "
                     "planned_end_at, created_at, sponsor_campaign_id, owner_id) SELECT campaign_name, channel, objective, "
                     "audience, owner_name, planned_start_at, planned_end_at, created_at, sponsor_campaign_id, owner_id "
                     "FROM user_campaigns WHERE sponsor_campaign_id NOT IN (SELECT sponsor_campaign_id FROM campaigns)")
-        con.execute("DROP VIEW IF EXISTS campaigns_effective")
-        con.execute("""CREATE VIEW campaigns_effective AS
-            SELECT c.campaign_name, c.channel, c.objective, c.audience,
-                   COALESCE(s.owner_name, c.owner_name) AS owner_name,
-                   COALESCE(s.planned_start_at, c.planned_start_at) AS planned_start_at,
-                   COALESCE(s.planned_end_at, c.planned_end_at) AS planned_end_at,
-                   c.created_at, c.sponsor_campaign_id, COALESCE(s.owner_id, c.owner_id) AS owner_id,
-                   s.goal_confirmed, s.goal_qualified,
-                   CASE WHEN u.sponsor_campaign_id IS NULL THEN 0 ELSE 1 END AS is_user_created
-            FROM campaigns c LEFT JOIN campaign_settings s USING (sponsor_campaign_id)
-                             LEFT JOIN user_campaigns u USING (sponsor_campaign_id)""")
+    if cols:
+        create_campaigns_effective(con)
     con.commit()
     con.close()
 
@@ -148,7 +146,7 @@ def ensure_budgets(db_path=DB):
     management tool survive a data reset."""
     import json
     spec = json.loads((ROOT / "data" / "assumptions.json").read_text())
-    con = sqlite3.connect(db_path)
+    con = db.connect(db_path)
     con.execute("""CREATE TABLE IF NOT EXISTS campaign_budgets (
         sponsor_campaign_id TEXT PRIMARY KEY, budget_inr INTEGER, planned_spend_inr INTEGER,
         basis TEXT, is_assumption INTEGER DEFAULT 1, updated_at TEXT DEFAULT (datetime('now','localtime')))""")
@@ -159,11 +157,32 @@ def ensure_budgets(db_path=DB):
     con.close()
 
 
-def ensure_views(db_path=DB):
-    con = sqlite3.connect(db_path)
+CAMPAIGNS_EFFECTIVE = """SELECT c.campaign_name, c.channel, c.objective, c.audience,
+       COALESCE(s.owner_name, c.owner_name) AS owner_name,
+       COALESCE(s.planned_start_at, c.planned_start_at) AS planned_start_at,
+       COALESCE(s.planned_end_at, c.planned_end_at) AS planned_end_at,
+       c.created_at, c.sponsor_campaign_id, COALESCE(s.owner_id, c.owner_id) AS owner_id,
+       s.goal_confirmed, s.goal_qualified,
+       CASE WHEN u.sponsor_campaign_id IS NULL THEN 0 ELSE 1 END AS is_user_created
+FROM campaigns c LEFT JOIN campaign_settings s USING (sponsor_campaign_id)
+                 LEFT JOIN user_campaigns u USING (sponsor_campaign_id)"""
+
+
+def create_campaigns_effective(con):
+    con.execute("DROP VIEW IF EXISTS campaigns_effective")
+    con.execute(f"CREATE VIEW campaigns_effective AS {CAMPAIGNS_EFFECTIVE}")
+
+
+def create_views(con):
+    """All views, on any connection (the DB itself, or the read mirror)."""
     for name, sql in VIEWS.items():
         con.execute(f"DROP VIEW IF EXISTS {name}")
         con.execute(f"CREATE VIEW {name} AS {sql}")
+
+
+def ensure_views(db_path=DB):
+    con = db.connect(db_path)
+    create_views(con)
     con.commit()
     con.close()
 
@@ -171,10 +190,11 @@ def ensure_views(db_path=DB):
 def ingest(db_path=DB, xlsx=XLSX, verbose=True, frames=None):
     """Load the dataset into the DB. `frames` (sheet name -> DataFrame) overrides reading `xlsx` (used for uploads).
     With neither given explicitly, the ACTIVE dataset (an applied upload, else the bundled original) is used."""
-    db_path.parent.mkdir(exist_ok=True)
+    if not db.IS_PG:
+        db_path.parent.mkdir(exist_ok=True)
     if frames is None and xlsx == XLSX:
         frames = _active_upload_frames(db_path)
-    con = sqlite3.connect(db_path)
+    con = db.connect(db_path)
     report = []
     for sheet, (table, id_col) in SHEETS.items():
         df = (frames[sheet].copy() if frames is not None else pd.read_excel(xlsx, sheet_name=sheet)).dropna(how="all")
@@ -185,7 +205,7 @@ def ingest(db_path=DB, xlsx=XLSX, verbose=True, frames=None):
         df = df.drop_duplicates()  # exact import retries
         if id_col:
             df = df.drop_duplicates(subset=[id_col], keep="last")
-        df.to_sql(table, con, if_exists="replace", index=False)
+        db.write_frame(con, table, df)
         report.append((table, raw, len(df)))
     con.commit()
     con.close()
@@ -193,6 +213,8 @@ def ingest(db_path=DB, xlsx=XLSX, verbose=True, frames=None):
     ensure_budgets(db_path)
     ensure_task_schema(db_path)
     ensure_manage_schema(db_path)
+    with db.connect(db_path) as con:  # Postgres: (re)attach the data-version triggers to the fresh tables
+        db.ensure_version_triggers(con)
     if verbose:
         for t, r, d in report:
             print(f"{t:15s} raw={r:4d} deduped={d:4d} removed={r - d}")

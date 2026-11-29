@@ -1,9 +1,13 @@
-pandas
-openpyxl
-google-genai
-python-dotenv
-pytest
-fastapi
-uvicorn[standard]
-httpx
-python-multipart
+# Runtime (also used by Vercel to build the Python function)
+fastapi==0.165.0
+pydantic==2.14.4
+python-multipart==0.0.34
+uvicorn[standard]==0.55.0
+pandas==3.1.1
+numpy==2.5.5
+openpyxl==3.1.5
+google-genai==3.6.1
+python-dotenv==1.2.4
+httpx==0.29.0
+psycopg[binary]==3.3.9
+psycopg-pool==3.3.3

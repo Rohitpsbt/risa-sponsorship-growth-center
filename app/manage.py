@@ -24,9 +24,8 @@ class ManageError(ValueError):
 
 
 def _con():
-    c = sqlite3.connect(m.DB)
-    c.row_factory = sqlite3.Row
-    return c
+    import db
+    return db.connect(m.DB)
 
 
 def _coverage():

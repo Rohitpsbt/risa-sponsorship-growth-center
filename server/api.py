@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "app"))
 sys.path.insert(0, str(ROOT / "server"))
 import analytics as A  # noqa: E402
+import db  # noqa: E402
 import datasets as ds  # noqa: E402
 import manage as mg  # noqa: E402
 import metrics as m  # noqa: E402
@@ -26,9 +27,9 @@ import provenance as pv  # noqa: E402
 import store  # noqa: E402
 from chat import MODELS, Analyst, RateLimited, api_keys  # noqa: E402
 
-if not Path(m.DB).exists():
+if not db.table_exists("opp_history"):  # first run (empty SQLite file or empty Postgres database)
     from ingest import ingest
-    ingest(verbose=False)
+    ingest(db_path=m.DB, verbose=False)
 store.ensure_tables()
 
 app = FastAPI(title="Sponsorship AI Growth Analyst")
@@ -198,7 +199,7 @@ def update_task(task_id: int, p: TaskPatch):
 
 @app.delete("/api/tasks/{task_id}")
 def delete_task(task_id: int):
-    with sqlite3.connect(m.DB) as c:
+    with db.connect(m.DB) as c:
         c.execute("DELETE FROM tasks WHERE task_id = ?", (task_id,))
     return {"ok": True}
 
@@ -296,18 +297,19 @@ _dash_cache: dict = {}
 
 def _manage_version():
     """Campaign management (status, decisions, budgets) also changes the dashboard; include it in the cache key."""
-    with sqlite3.connect(m.DB) as c:
+    with db.connect(m.DB) as c:
         return c.execute("SELECT (SELECT COUNT(*) || ':' || COALESCE(MAX(id), 0) FROM campaign_events) || '|' || "
                          "(SELECT COALESCE(MAX(updated_at), '') FROM campaign_budgets) || '|' || "
                          "(SELECT COALESCE(MAX(updated_at), '') FROM campaign_settings) || '|' || "
-                         "(SELECT COUNT(*) || ':' || COALESCE(MAX(id), 0) FROM collections)").fetchone()[0]
+                         "(SELECT COUNT(*) || ':' || COALESCE(MAX(id), 0) FROM collections) || '|' || "
+                         "(SELECT COALESCE(MAX(value), '') FROM app_settings)").fetchone()[0]
 
 
 @app.get("/api/dashboard")
 def dashboard(as_of: str = m.DEFAULT_AS_OF):
     """All dashboard sections in one payload. Cached per (as_of, data version, management version, thresholds),
     so it is recomputed automatically whenever any of them change."""
-    key = (as_of[:10], store.data_version(), _manage_version(), A.THRESHOLDS_FILE.stat().st_mtime_ns)
+    key = (as_of[:10], store.data_version(), _manage_version(), json.dumps(A.thresholds(), sort_keys=True))
     if key not in _dash_cache:
         if len(_dash_cache) > 64:
             _dash_cache.clear()
@@ -320,7 +322,7 @@ _brief_cache: dict = {}
 
 def _work_version():
     """Tasks and suggestion states change the brief (Do next, due tasks) without changing the data."""
-    with sqlite3.connect(m.DB) as c:
+    with db.connect(m.DB) as c:
         return c.execute("SELECT (SELECT COUNT(*) || ':' || COALESCE(MAX(task_id), 0) || ':' || COALESCE(MAX(updated_at), '') "
                          "FROM tasks) || '|' || (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM suggestion_state)").fetchone()[0]
 
@@ -394,7 +396,7 @@ def opportunities():
 def set_stage(s: StageIn):
     if s.stage not in m.STAGE_ORDER:
         raise HTTPException(400, f"stage must be one of {m.STAGE_ORDER}")
-    with sqlite3.connect(m.DB) as c:
+    with db.connect(m.DB) as c:
         last = c.execute("SELECT opportunity_name, brand_name, proposed_value_inr, owner_name, brand_id, owner_id "
                          "FROM opp_history WHERE opportunity_id=? ORDER BY effective_at DESC LIMIT 1",
                          (s.opportunity_id,)).fetchone()
@@ -658,8 +660,11 @@ def execute_proposal(mid: int, idx: int, body: ExecuteIn):
 
 @app.on_event("startup")
 def _prewarm():
-    """Compute the default dashboard in the background so the first visitor doesn't wait for a cold cache."""
-    threading.Thread(target=lambda: home(m.DEFAULT_AS_OF, None), daemon=True).start()
+    """Compute the default dashboard in the background so the first visitor doesn't wait for a cold cache.
+    (Skipped on serverless, where background threads are frozen between requests.)"""
+    import os
+    if not os.getenv("VERCEL"):
+        threading.Thread(target=lambda: home(m.DEFAULT_AS_OF, None), daemon=True).start()
 
 
 # ---------------------------------------------------------------- frontend (production build)

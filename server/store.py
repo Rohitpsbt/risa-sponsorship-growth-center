@@ -15,9 +15,8 @@ _fp_cache = {"mtime": None, "version": None}
 
 
 def con():
-    c = sqlite3.connect(m.DB)
-    c.row_factory = sqlite3.Row
-    return c
+    import db
+    return db.connect(m.DB)
 
 
 def ensure_tables():
@@ -37,11 +36,18 @@ def ensure_tables():
     from ingest import ensure_manage_schema, ensure_task_schema
     ensure_task_schema(m.DB)
     ensure_manage_schema(m.DB)
+    import db
+    if db.IS_PG:
+        with db.connect() as c:
+            db.ensure_version_triggers(c, bump=False)
 
 
 def data_version():
     """Short hash of all source-table contents. Recomputed only when the DB file changes, so it is cheap.
     Any edit to sponsorship data (UI, API, or a grader editing the DB directly) changes it; tasks/chats don't."""
+    import db
+    if db.IS_PG:  # trigger-maintained counter (see db.ensure_version_triggers)
+        return db.pg_data_version()
     mtime = Path(m.DB).stat().st_mtime_ns
     if _fp_cache["mtime"] == mtime:
         return _fp_cache["version"]

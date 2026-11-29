@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def _ensure_schema():
     """Idempotent migrations (CREATE IF NOT EXISTS / add-missing-columns) so any entry point sees the full schema."""
-    if Path(m.DB).exists():
+    import db
+    if db.IS_PG or Path(m.DB).exists():
         from ingest import ensure_manage_schema, ensure_task_schema
         ensure_task_schema(m.DB)
         ensure_manage_schema(m.DB)
@@ -28,11 +29,21 @@ DEAL_STEPS = ["prospecting", "contacted", "proposal_sent", "negotiating", "partn
 
 
 def thresholds():
-    return json.loads(THRESHOLDS_FILE.read_text())
+    """Deck defaults from data/thresholds.json, overridden by edits saved in the DB (the file system is read-only
+    on serverless hosting, so edits never write the file)."""
+    t = json.loads(THRESHOLDS_FILE.read_text())
+    try:
+        row = m._q("SELECT value FROM app_settings WHERE key = 'thresholds'")
+        if len(row):
+            t = json.loads(row.value[0])
+    except Exception:
+        pass
+    return t
 
 
 def save_thresholds(t):
-    THRESHOLDS_FILE.write_text(json.dumps(t, indent=2))
+    with m._con() as c:
+        c.execute("INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)", ("thresholds", json.dumps(t)))
 
 
 def _d(s):

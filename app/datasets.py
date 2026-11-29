@@ -113,9 +113,8 @@ def validate(frames):
 
 
 def _con():
-    c = sqlite3.connect(m.DB)
-    c.row_factory = sqlite3.Row
-    return c
+    import db
+    return db.connect(m.DB)
 
 
 def stage_upload(name, content):
@@ -162,7 +161,7 @@ def active():
     try:
         with _con() as c:
             row = c.execute("SELECT id, name, uploaded_at, applied_at, report_json FROM datasets WHERE active = 1").fetchone()
-    except sqlite3.Error:
+    except Exception:
         row = None
     counts = {t: int(m._q(f"SELECT COUNT(*) n FROM {t}").n[0]) for t in ("brands", "interactions", "opportunities", "opp_history")}
     if not row:

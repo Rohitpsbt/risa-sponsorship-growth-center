@@ -20,7 +20,8 @@ STAGE_ORDER = ["prospecting", "contacted", "proposal_sent", "negotiating",
 
 
 def _con():
-    return sqlite3.connect(DB)
+    import db
+    return db.connect(DB)
 
 
 def _nulls(df):
@@ -29,8 +30,8 @@ def _nulls(df):
 
 
 def _q(sql, params=()):
-    with _con() as con:
-        return pd.read_sql_query(sql, con, params=params)
+    import db
+    return db.query_df(sql, params, DB)
 
 
 def cutoff(as_of=None):
@@ -279,13 +280,11 @@ def run_sql(sql, limit=200):
     s = sql.strip().rstrip(";")
     if not re.match(r"^\s*(select|with)\b", s, re.I) or _FORBIDDEN.search(s) or ";" in s:
         return {"error": "Only a single read-only SELECT statement is allowed."}
-    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    import db
     try:
-        df = pd.read_sql_query(s, con)
+        df = db.query_df(s, (), DB, readonly=True)  # read-only connection / transaction with a statement timeout
     except Exception as e:  # surface SQL errors to the model so it can retry
-        return {"error": str(e)}
-    finally:
-        con.close()
+        return {"error": str(e).split("\n")[0]}
     return {"row_count": len(df), "truncated": len(df) > limit, "rows": _nulls(df.head(limit)).to_dict("records")}
 
 

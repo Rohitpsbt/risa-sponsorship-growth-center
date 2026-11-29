@@ -53,8 +53,7 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const t = stored('theme', '')
-    if (t === 'light' || t === 'dark') return t
-    try { return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' } catch { return 'light' }
+    return t === 'dark' ? 'dark' : 'light'  // light by default; dark only if the user chose it with the toggle
   })
 
   useEffect(() => { document.documentElement.dataset.theme = theme; store('theme', theme) }, [theme])

@@ -114,7 +114,7 @@ export default function Home({ asOf, owner, owners, dataVersion, refreshKey, tab
         {d.cash.tracking
           ? <Kpi label="Cash collected" value={inr(d.cash.collected_inr)} sub={`of ${inr(k.confirmed_value_inr)} confirmed (${d.cash.collection_rate_pct}%)`}
               note={<DataTag simulated={d.cash.simulated} />} changed={moved.has('confirmed_value_inr')} onClick={() => openTab('cash')} />
-          : <Kpi label="Cash collected" value="Not tracked" sub={`${inr(k.confirmed_value_inr)} confirmed (reported value, not cash)`}
+          : <Kpi label="Cash collected" value="Not tracked" sub={`No payments recorded yet. The dataset has none; record POs and payments on Deals. ${inr(k.confirmed_value_inr)} is confirmed value, not cash.`}
               changed={moved.has('confirmed_value_inr')} onClick={() => openTab('cash')} />}
         <Kpi label="Open pipeline" value={inr(k.open_pipeline_inr)} sub={`${k.open_deals} deals, ${d.pipeline.stalled.length} stalled`} changed={moved.has('open_pipeline_inr')} onClick={() => openTab('pipeline')} />
         <div className="col-span-2 lg:col-span-1 [&>*]:h-full">

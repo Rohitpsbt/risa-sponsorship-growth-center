@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 def _ensure_schema():
     """Idempotent migrations (CREATE IF NOT EXISTS / add-missing-columns) so any entry point sees the full schema."""
     import db
-    if db.IS_PG or Path(m.DB).exists():
+    if db.IS_PG:
+        return  # Postgres: store.ensure_tables / ingest manage the schema (once per schema version)
+    if Path(m.DB).exists():
         from ingest import ensure_manage_schema, ensure_task_schema
         ensure_task_schema(m.DB)
         ensure_manage_schema(m.DB)

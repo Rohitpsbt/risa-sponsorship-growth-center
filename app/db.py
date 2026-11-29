@@ -163,8 +163,8 @@ class PgConn:
     def execute(self, sql, params=()):
         params = tuple(params or ())
         s = translate(sql, bool(params))
-        if not re.match(r"\s*(SELECT|WITH|SET|SHOW)\b", s, re.I):
-            self._wrote = True
+        if not re.match(r"\s*(SELECT|WITH|SET|SHOW)\b", s, re.I) and not re.search(r"\b(result_cache|data_meta)\b", s):
+            self._wrote = True  # (cache / bookkeeping writes don't change data, so they don't stale the mirror)
         cur = self._c.cursor()
         cur.execute(s, params if params else None)
         return PgCursor(cur, returning=" RETURNING " in s.upper())
@@ -257,7 +257,7 @@ def query_df(sql, params=(), path=None, readonly=False):
 # triggers on every table) changes. Writes always go to Postgres and mark the mirror dirty immediately;
 # writes from other server instances are picked up within MIRROR_TTL seconds.
 MIRROR_TTL = float(os.getenv("MIRROR_TTL", "1.0"))
-MIRROR_SKIP = {"datasets", "conversations", "messages", "feedback", "data_meta"}
+MIRROR_SKIP = {"datasets", "conversations", "messages", "feedback", "data_meta", "result_cache"}
 _mirror = {"path": None, "version": None, "checked": 0.0, "dirty": True}
 _mirror_lock = threading.Lock()
 
@@ -359,7 +359,7 @@ def ensure_version_triggers(con, bump=True):
     tables = [r[0] for r in con.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = "
                                         "current_schema() AND table_type = 'BASE TABLE'").fetchall()]
     for t in tables:
-        if t == "data_meta":
+        if t in ("data_meta", "result_cache"):
             continue
         kind = "source" if t in SOURCE_TABLES else "app"
         con.execute(f"DROP TRIGGER IF EXISTS bump_version ON {t}")
@@ -367,7 +367,7 @@ def ensure_version_triggers(con, bump=True):
                     f"FOR EACH STATEMENT EXECUTE FUNCTION bump_data_version('{kind}')")
     # Lock the tables away from Supabase's auto-generated Data API: RLS on with no policies denies the anon /
     # authenticated roles, while this backend (connecting as the table owner) is unaffected.
-    for t in tables + ["data_meta"]:
+    for t in tables:
         con.execute(f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY")
     if bump:  # only after a real data load; startup re-attachment must not look like a data change
         con.execute("UPDATE data_meta SET value = value + 1")

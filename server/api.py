@@ -332,11 +332,50 @@ def home(as_of: str = m.DEFAULT_AS_OF, owner: str | None = None):
     """The master Dashboard in one call: the brief (status, Focus) + the analytics bundle (KPIs, deep-dive tabs).
     Both parts are cached until the data, campaign management, tasks or suggestion states change."""
     key = (as_of[:10], owner or "", store.data_version(), _manage_version(), _work_version())
+    shared = _shared_get(("home",) + key)  # serverless: another instance may have computed it already
+    if shared:
+        return shared
     if key not in _brief_cache:
         if len(_brief_cache) > 128:
             _brief_cache.clear()
         _brief_cache[key] = _j(A.today(as_of, owner or None))
-    return {"brief": _brief_cache[key], "dash": dashboard(as_of), "data_version": key[2]}
+    out = {"brief": _brief_cache[key], "dash": dashboard(as_of), "data_version": key[2]}
+    _shared_put(("home",) + key, out)
+    return out
+
+
+def _shared_key(parts):
+    import hashlib
+    return hashlib.sha1(json.dumps(parts, default=str).encode()).hexdigest()
+
+
+def _shared_get(parts):
+    """Postgres-backed result cache shared by all serverless instances (cold starts skip recomputation)."""
+    if not db.IS_PG:
+        return None
+    try:
+        with db.connect() as c:
+            r = c.execute("SELECT value FROM result_cache WHERE key = ?", (_shared_key(parts),)).fetchone()
+        return json.loads(r[0]) if r else None
+    except Exception:
+        return None
+
+
+def _shared_put(parts, value):
+    if not db.IS_PG:
+        return
+    try:
+        with db.connect() as c:
+            c.execute("INSERT INTO result_cache (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING",
+                      (_shared_key(parts), json.dumps(value, default=str)))
+            c.execute("DELETE FROM result_cache WHERE created_at < ?", (_cache_cutoff(),))
+    except Exception:
+        pass
+
+
+def _cache_cutoff():
+    from datetime import datetime, timedelta
+    return (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
 
 
 @app.get("/api/campaigns/{cid}")

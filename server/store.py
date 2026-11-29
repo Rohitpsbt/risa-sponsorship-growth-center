@@ -19,7 +19,32 @@ def con():
     return db.connect(m.DB)
 
 
+SCHEMA_VERSION = 4  # bump when tables / views / triggers change
+
+
 def ensure_tables():
+    """Idempotent schema setup. On Postgres it runs once per SCHEMA_VERSION (not on every serverless cold start:
+    re-creating triggers on each start was slow and two concurrent cold starts could collide)."""
+    import db
+    if db.IS_PG:
+        try:
+            with db.connect() as c:
+                if c.execute("SELECT value FROM data_meta WHERE key = 'schema'").fetchone()[0] == SCHEMA_VERSION:
+                    return
+        except Exception:
+            pass  # data_meta missing or no marker yet: set everything up below
+        try:
+            _setup_tables()
+            with db.connect() as c:
+                c.execute("INSERT INTO data_meta (key, value) VALUES ('schema', ?) ON CONFLICT (key) DO UPDATE SET value = "
+                          "EXCLUDED.value", (SCHEMA_VERSION,))
+        except Exception as e:  # another instance is doing the same setup; it will finish it
+            print("schema setup skipped:", type(e).__name__, str(e)[:200])
+        return
+    _setup_tables()
+
+
+def _setup_tables():
     with con() as c:
         c.executescript("""
         CREATE TABLE IF NOT EXISTS conversations (
@@ -31,6 +56,8 @@ def ensure_tables():
         CREATE TABLE IF NOT EXISTS feedback (
             id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER, rating INTEGER, comment TEXT,
             created_at TEXT DEFAULT (datetime('now','localtime')));
+        CREATE TABLE IF NOT EXISTS result_cache (
+            key TEXT PRIMARY KEY, value TEXT, created_at TEXT DEFAULT (datetime('now','localtime')));
 
         """)
     from ingest import ensure_manage_schema, ensure_task_schema

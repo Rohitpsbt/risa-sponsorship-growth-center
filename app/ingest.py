@@ -215,6 +215,9 @@ def ingest(db_path=DB, xlsx=XLSX, verbose=True, frames=None):
     ensure_manage_schema(db_path)
     with db.connect(db_path) as con:  # Postgres: (re)attach the data-version triggers to the fresh tables
         db.ensure_version_triggers(con)
+    if db.IS_PG:  # tables were recreated: let the next ensure_tables re-run its setup (chat tables, RLS)
+        with db.connect(db_path) as con:
+            con.execute("DELETE FROM data_meta WHERE key = 'schema'")
     if verbose:
         for t, r, d in report:
             print(f"{t:15s} raw={r:4d} deduped={d:4d} removed={r - d}")

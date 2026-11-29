@@ -10,3 +10,4 @@ data/stress_*.db
 data/*.db
 data/*.db-journal
 *.pdf
+.vercel

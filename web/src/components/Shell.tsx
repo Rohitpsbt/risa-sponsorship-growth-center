@@ -9,7 +9,7 @@ const NAV: { view: NavView; hash: string; label: string; Icon: typeof Sparkles }
   { view: 'actions', hash: '#/actions', label: 'Actions', Icon: ListChecks },
   { view: 'campaigns', hash: '#/campaigns', label: 'Campaigns', Icon: Megaphone },
   { view: 'deals', hash: '#/deals', label: 'Deals', Icon: Handshake },
-  { view: 'chat', hash: '#/chat', label: 'Analyst', Icon: Sparkles },
+  { view: 'chat', hash: '#/chat', label: 'GOD mode', Icon: Sparkles },
 ]
 
 export function Sidebar({ view, onNavigate, conversations, activeId, taskCount, onNew, onOpen, onDelete, onClose }: {
@@ -54,7 +54,7 @@ export function Sidebar({ view, onNavigate, conversations, activeId, taskCount, 
       </div>
       <ResetData />
       <p className="px-3 pt-2 text-[11px] leading-snug text-muted">
-        The analyst runs on a free Gemini API tier, which can rate-limit. Dashboards and tasks don't depend on it.
+        GOD mode runs on a free Gemini API tier, which can rate-limit. Dashboards and tasks don't depend on it.
       </p>
     </nav>
   )

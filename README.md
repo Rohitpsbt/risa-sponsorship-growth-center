@@ -4,7 +4,7 @@ RISA Growth APM assignment, Challenge B (sponsorship growth), by Kartik Padiya.
 
 **Live app:** https://risa-growth-center-five-beta.vercel.app
 
-This is the command centre a festival sponsorship team would use to run the season. It has an analytics dashboard, a campaign and deal management tool, and an embedded AI growth analyst. All three work on the provided CampusFest 2025 sponsor dataset (and on any changed copy of it you upload).
+This is the command centre a festival sponsorship team would use to run the season. It has an analytics dashboard, a campaign and deal management tool, and an embedded AI growth analyst called **GOD mode**. All three work on the provided CampusFest 2025 sponsor dataset (and on any changed copy of it you upload).
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -18,10 +18,10 @@ This is the command centre a festival sponsorship team would use to run the seas
 | **Actions** | What are we doing about it? | Suggested actions next to a To do / In progress / Done board. Each task re-checks its own evidence against live data (e.g. "4 of 5 stalled deals moved"). Suggestions can be snoozed or dismissed. |
 | **Campaigns** | Which campaigns do we scale, change or stop? | Status, owner, dates, goals and budget, all editable. **Record decision** (scale / change / stop / keep) saves the reason with the data at that moment, then shows "in the N days since: +X confirmed". |
 | **Deals** | Where is each sponsor? | Pipeline board with drag or "Move to…", confirmed value, lost reason, **Undo**, PO / invoice / payment recording, and a full deal history. |
-| **Ask AI** (button bottom-right, ⌘K anywhere) | Explain it, dig deeper, act on it | Grounded answers. Every number links to its source, and a badge says whether the answer is grounded, a judgement, or something the data can't answer. Tasks, deal moves and campaign changes are **proposed and only applied when you confirm**. |
+| **GOD mode** (**Ask AI** button bottom-right, ⌘K anywhere) | Explain it, dig deeper, act on it | Grounded answers. Every number links to its source, and a badge says whether the answer is grounded, a judgement, or something the data can't answer. Tasks, deal moves and campaign changes are **proposed and only applied when you confirm**. |
 | **Data panel** (sidebar) | Can I test with my own data? | Upload a changed workbook (`.xlsx` or a `.zip` of CSVs). It's validated and dry-run before you switch. Also: restore original, reset deal edits, load or remove a simulated cash sample. |
 
-**Guided tips:** the first time you open each screen, a 2–3 step tour explains what it does and points to **Ask AI**. The **?** button in the header replays it.
+**Guided tips:** the first time you open each screen, a 2–3 step tour explains what it does and points to **Ask AI / GOD mode**. The **?** button in the header replays it.
 
 **As-of date** (top right): every number is recomputed as it stood at the end of that day (IST), with nothing from later dates leaking in. **View as** filters actions, tasks, campaigns and deals to one owner.
 
@@ -93,7 +93,7 @@ The strategy (deck, slide 2) ranks five bets by **ICE** (Impact × Confidence ×
 
 The product makes those bets measurable. The campaign health flags apply the slide 3 thresholds, the Cash tab tracks bet 2 ("PO within 7 days"), and Record decision plus decision reviews close the scale / change / stop loop.
 
-## 5. The AI analyst: how it stays grounded
+## 5. GOD mode (the AI analyst): how it stays grounded
 
 - **Architecture (adapted from MeMo, arXiv 2605.15156):** a planner LLM (Gemini) calls about 25 typed tools that compute from the live database, instead of a model that memorises facts. Answers stay correct when data changes, and calculations are exact. Tools cover the funnel, targets, pipeline, campaign health, projection, alerts, budgets, cash, tasks, campaign detail, recent changes, read-only SQL (as a last resort), and data limits.
 - **Provenance:** after each answer, every number is matched to a tool result (or marked as calculated from cited numbers). Unmatched numbers are flagged orange. The badge is computed from this check, not by the model rating itself.
@@ -146,7 +146,7 @@ cd web && npm ci && npm run dev # http://localhost:5173  (or: npm run build, the
 ## 8. Tools used
 
 - **Claude Code (Claude Opus):** pair programming for the code, tests, evals and this README. Every feature was verified with tests, screenshots and live checks.
-- **Google Gemini API** (free tier, via Google AI Studio): the analyst's LLM.
+- **Google Gemini API** (free tier, via Google AI Studio): the LLM behind GOD mode.
 - **Vercel** (Hobby) and **Supabase** (Free).
 - **Open-source libraries:** FastAPI, pandas, psycopg, React, Vite, Tailwind CSS, Recharts, react-markdown, lucide-react, Playwright (testing).
 

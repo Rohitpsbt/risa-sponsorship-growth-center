@@ -22,7 +22,7 @@ export default function ChatThread({ msgs, busy, dataVersion, owners, asOf, acto
     return compact ? (
       <div className="flex h-full flex-col">
         <div className="flex-1 overflow-y-auto px-5 py-6">
-          <p className="font-display text-2xl font-semibold"><span className="greeting">Ask the analyst</span></p>
+          <p className="font-display text-2xl font-semibold"><span className="greeting">GOD mode</span></p>
           <p className="mt-2 text-sm text-muted">Answers come from live sponsorship data as of {asOf}. Every figure links to its source.</p>
           <div className="mt-5 space-y-2">
             {DRAWER_SUGGESTIONS.map(q => (

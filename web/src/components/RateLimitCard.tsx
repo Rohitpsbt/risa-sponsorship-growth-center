@@ -18,7 +18,7 @@ export default function RateLimitCard({ wait, daily, onRetry }: { wait: number; 
             <>
               <p className="font-medium">The free Gemini quota for today is used up.</p>
               <p className="mt-1 text-muted">This prototype runs on Google's free tier, which caps requests per model per day.
-                Your conversation and tasks are saved. The analyst answers again when the quota resets, or with a paid key.
+                Your conversation and tasks are saved. GOD mode answers again when the quota resets, or with a paid key.
                 The dashboard keeps working meanwhile.</p>
             </>
           ) : (

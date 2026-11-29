@@ -145,7 +145,7 @@ export default function App() {
         else if (e.type === 'error') patch(m => ({ ...m, live: undefined, error: true, content: `Something went wrong on the server: ${e.text}. Try again, or start a new chat.` }))
       })
     } catch (err) {
-      patch(m => ({ ...m, live: undefined, error: true, content: `Could not reach the analyst server (${(err as Error).message}). Check that it is running, then resend.` }))
+      patch(m => ({ ...m, live: undefined, error: true, content: `Could not reach the server (${(err as Error).message}). Check that it is running, then resend.` }))
     } finally {
       patch(m => (m.live ? { ...m, live: undefined, error: true, content: 'The answer stopped before it finished. Resend the question.' } : m))
       setBusy(false)
@@ -240,14 +240,14 @@ export default function App() {
       {drawer && route.view !== 'chat' && (
         <>
           <div className="fixed inset-0 z-30 bg-black/10 lg:hidden" onClick={() => setDrawer(false)} />
-          <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[520px] flex-col bg-paper shadow-2xl ring-1 ring-line" aria-label="Analyst chat">
+          <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[520px] flex-col bg-paper shadow-2xl ring-1 ring-line" aria-label="GOD mode chat">
             <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-              <p className="font-display text-base font-semibold">Analyst</p>
+              <p className="font-display text-base font-semibold">GOD mode</p>
               <span className="text-xs text-muted">as of {asOf}</span>
               <div className="ml-auto flex items-center gap-1">
                 <button type="button" onClick={() => { setDrawer(false); navigate('#/chat') }} className="rounded-full p-1.5 text-muted hover:bg-sunken hover:text-ink" aria-label="Open full chat"><Maximize2 className="h-4 w-4" /></button>
                 <button type="button" onClick={() => { setCid(null); setMsgs([]) }} className="rounded-full px-2 py-1 text-xs text-muted hover:bg-sunken hover:text-ink">New</button>
-                <button type="button" onClick={() => setDrawer(false)} className="rounded-full p-1.5 text-muted hover:bg-sunken hover:text-ink" aria-label="Close analyst"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setDrawer(false)} className="rounded-full p-1.5 text-muted hover:bg-sunken hover:text-ink" aria-label="Close GOD mode"><X className="h-4 w-4" /></button>
               </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col">{thread(true)}</div>

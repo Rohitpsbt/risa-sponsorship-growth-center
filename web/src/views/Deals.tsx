@@ -288,7 +288,7 @@ function DealDrawer({ id, deal, asOf, owner, owners, stages, dataVersion, onMove
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={() => setAdding(a => !a)} className="rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-paper">Add task</button>
           <button type="button" onClick={() => onAsk(`What's the situation with the ${deal?.brand} deal and what should we do next?`)}
-            className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs text-muted ring-1 ring-line hover:text-ink">Ask analyst <ArrowUpRight className="h-3 w-3" /></button>
+            className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs text-muted ring-1 ring-line hover:text-ink">Ask GOD mode <ArrowUpRight className="h-3 w-3" /></button>
         </div>
         {adding && deal && <div className="mt-3"><ProposalCard proposal={{ title: `Follow up with ${deal.brand}`, owner_name: deal.owner, due_date: asOf, linked_entity: id, status: 'pending' }}
           index={0} owners={owners} onChange={p => { if (p.status !== 'pending') { setAdding(false); onChanged() } }} /></div>}

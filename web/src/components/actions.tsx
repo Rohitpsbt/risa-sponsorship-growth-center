@@ -145,7 +145,7 @@ export function TaskCard({ t, owners, onChange, onAsk }: { t: Task; owners: stri
           </div>
           <div className="flex gap-3">
             {onAsk && <button type="button" onClick={() => onAsk(`Help me with this task: "${t.title}". What does the current data say and what should we do next?`)}
-              className="inline-flex items-center gap-1 text-muted hover:text-ink">Ask the analyst <ArrowUpRight className="h-3 w-3" /></button>}
+              className="inline-flex items-center gap-1 text-muted hover:text-ink">Ask GOD mode <ArrowUpRight className="h-3 w-3" /></button>}
             <button type="button" onClick={async () => { await api.deleteTask(t.task_id); onChange() }} className="inline-flex items-center gap-1 text-muted hover:text-stop">
               <Trash2 className="h-3 w-3" /> Delete</button>
           </div>

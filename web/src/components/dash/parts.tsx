@@ -24,7 +24,7 @@ export function Section({ title, sub, info, ask, onAsk, children, id }: {
         </div>
         {ask && onAsk && (
           <button type="button" onClick={() => onAsk(ask)} className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
-            Ask the analyst about this <ArrowUpRight className="h-3.5 w-3.5" />
+            Ask GOD mode about this <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         )}
       </div>

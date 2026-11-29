@@ -23,7 +23,7 @@ export const TOURS: Record<string, Step[]> = {
   ],
   campaigns: [
     { target: 'campaign-list', title: 'Campaigns needing a decision come first', body: 'Each row shows status, the scale / change / stop flag from the team\'s rules, budget used and open tasks. Open one to edit its status, owner, dates, goal or budget, and to record a decision with its reason.' },
-    { target: 'new-campaign', title: 'Start something new', body: 'New campaigns appear immediately in the dashboard and the AI analyst can see them.' },
+    { target: 'new-campaign', title: 'Start something new', body: 'New campaigns appear immediately in the dashboard and GOD mode can see them.' },
     ASK,
   ],
   deals: [
@@ -33,7 +33,7 @@ export const TOURS: Record<string, Step[]> = {
   ],
   chat: [
     { target: 'composer', title: 'Ask, then act', body: 'Ask questions in plain language ("which campaigns should we stop and why?") or request an action ("create a task for Riya to chase stalled deals"). Changes show as a card and happen only when you click Confirm.' },
-    { target: 'as-of', title: 'Answers use this date', body: 'The analyst answers with data up to the end of this day. Dotted numbers show their source when you hover; orange ones could not be traced to data.' },
+    { target: 'as-of', title: 'Answers use this date', body: 'GOD mode answers with data up to the end of this day. Dotted numbers show their source when you hover; orange ones could not be traced to data.' },
   ],
 }
 

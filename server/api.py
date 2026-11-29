@@ -313,7 +313,10 @@ def dashboard(as_of: str = m.DEFAULT_AS_OF):
     if key not in _dash_cache:
         if len(_dash_cache) > 64:
             _dash_cache.clear()
-        _dash_cache[key] = json.loads(json.dumps(_clean(A.dashboard(as_of)), default=str))
+        shared = _shared_get(("dash",) + key)  # task edits don't invalidate this part
+        _dash_cache[key] = shared or json.loads(json.dumps(_clean(A.dashboard(as_of)), default=str))
+        if not shared:
+            _shared_put(("dash",) + key, _dash_cache[key])
     return {**_dash_cache[key], "data_version": key[1]}
 
 

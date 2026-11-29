@@ -1,0 +1,9 @@
+pandas
+openpyxl
+google-genai
+python-dotenv
+pytest
+fastapi
+uvicorn[standard]
+httpx
+python-multipart

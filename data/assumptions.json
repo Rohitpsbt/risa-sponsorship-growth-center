@@ -1,0 +1,17 @@
+{
+  "_note": "SIMULATED budgets. The sponsor dataset contains no spend data. Figures are planning assumptions for a student-run fest sponsorship desk, labelled 'Assumption' wherever shown. Spend accrues linearly across each campaign's planned window. Editable in the campaign management tool.",
+  "campaign_budgets": [
+    {"sponsor_campaign_id": "SC01", "budget_inr": 15000, "planned_spend_inr": 12500,
+     "basis": "Cold-email sending tool ~₹2,500/month x 3 months + ₹5,000 for list building / verification"},
+    {"sponsor_campaign_id": "SC02", "budget_inr": 8000, "planned_spend_inr": 5000,
+     "basis": "Alumni and partner intro meetings: travel and coffee ~₹500 x 10"},
+    {"sponsor_campaign_id": "SC03", "budget_inr": 22000, "planned_spend_inr": 19500,
+     "basis": "LinkedIn Sales Navigator ~₹6,500/month x 3 months"},
+    {"sponsor_campaign_id": "SC04", "budget_inr": 10000, "planned_spend_inr": 6000,
+     "basis": "Partner landing page + form tool ₹2,000, promoted posts ₹4,000"},
+    {"sponsor_campaign_id": "SC05", "budget_inr": 15000, "planned_spend_inr": 10000,
+     "basis": "Creator gifting / thank-you kits ~₹1,000 x 10 referrers"},
+    {"sponsor_campaign_id": "SC06", "budget_inr": 5000, "planned_spend_inr": 3000,
+     "basis": "CRM seat + call minutes to revive past conversations"}
+  ]
+}

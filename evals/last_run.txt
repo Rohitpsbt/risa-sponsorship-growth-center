@@ -1,0 +1,79 @@
+[PASS] lookup    How many confirmed partnerships do we have?
+   tools=['get_funnel'] expected={'numbers': [24]}
+   'We have 24 confirmed partnerships as of April 20, 2025.'
+
+[PASS] lookup    How many brands were qualified as of 31 March 2025?
+   tools=['get_funnel'] expected={'numbers': [60]}
+   'As of March 31, 2025, there were 60 brands qualified.'
+
+[PASS] lookup    How many opportunities are currently in negotiating stage?
+   tools=['get_pipeline'] expected={'numbers': [8]}
+   'There are 8 opportunities currently in the negotiating stage as of April 20, 2025. All of these opportunities are stalled, having been in this stage for more than 14 days.'
+
+[PASS] lookup    How many meetings were held in total?
+   tools=['get_funnel'] expected={'numbers': [60]}
+   'A total of 60 meetings were held as of April 20, 2025.'
+
+[PASS] calc      What is the reply rate of the Brand Discovery Email campaign?
+   tools=['resolve_entity', 'get_campaign_performance'] expected={'numbers': [17.0]}
+   'The reply rate for the Brand Discovery Email campaign (SC01) is 17% as of April 20, 2025.'
+
+Traceback (most recent call last):
+  File "/Users/rohitsharma/Downloads/Risa/evals/run.py", line 98, in <module>
+    main(sys.argv[1:])
+    ~~~~^^^^^^^^^^^^^^
+  File "/Users/rohitsharma/Downloads/Risa/evals/run.py", line 83, in main
+    ans, trace, _ = bot.ask(q)
+                    ~~~~~~~^^^
+  File "/Users/rohitsharma/Downloads/Risa/app/chat.py", line 119, in ask
+    f"(about 5 requests per minute, and one question can use 2-4). Please resend your question in "
+       ^^^^^^^^^^^^^^^^^^^
+  File "/Users/rohitsharma/Downloads/Risa/app/chat.py", line 137, in _generate
+    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6162, in generate_content
+    return self._generate_content_with_continuation(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        model=model, contents=contents, config=parsed_config
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/google/genai/models.py", line 6045, in _generate_content_with_continuation
+    response = self._generate_content(
+        model=model, contents=contents, config=call_config
+    )
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/google/genai/models.py", line 4573, in _generate_content
+    response = self._api_client.request(
+        'post', path, request_dict, http_options
+    )
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2374, in request
+    response = self._request(http_request, http_options, stream=False)
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2150, in _request
+    return self._retry(self._request_once, http_request, stream)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 470, in __call__
+    do = self.iter(retry_state=retry_state)
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 371, in iter
+    result = action(retry_state)
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 413, in exc_check
+    raise retry_exc.reraise()
+          ~~~~~~~~~~~~~~~~~^^
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 184, in reraise
+    raise self.last_attempt.result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/tenacity/__init__.py", line 473, in __call__
+    result = fn(*args, **kwargs)
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/google/genai/_api_client.py", line 2127, in _request_once
+    errors.APIError.raise_for_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 187, in raise_for_response
+    cls.raise_error(response.status_code, response_json, response)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/rohitsharma/Downloads/Risa/.venv/lib/python3.14/site-packages/google/genai/errors.py", line 216, in raise_error
+    raise ClientError(status_code, response_json, response)
+google.genai.errors.ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 21h31m38.55739793s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-2.5-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '77498s'}]}}

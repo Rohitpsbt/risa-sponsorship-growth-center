@@ -1,0 +1,38 @@
+{
+  "_source": "Scale / change / stop thresholds from the team's strategy deck (slide 3). Editable via PUT /api/settings/thresholds.",
+  "program_start": "2025-01-20",
+  "stall_days": 14,
+  "bets": {
+    "SC01": "cold",
+    "SC03": "cold",
+    "SC06": "revive",
+    "SC02": "warm",
+    "SC05": "warm",
+    "SC04": "inbound"
+  },
+  "bet_labels": {
+    "cold": "Cold machine",
+    "warm": "Warm network",
+    "revive": "Renew & revive",
+    "inbound": "Inbound (take if they come)"
+  },
+  "cold": {
+    "scale_positive_rate_pct": 5,
+    "stop_positive_rate_pct": 3,
+    "scale_proposals_per_1000": 2,
+    "stop_check_week": 6
+  },
+  "revive": {
+    "scale_positive_rate_pct": 5,
+    "stop_positive_rate_pct": 3,
+    "scale_proposals_per_1000": 2,
+    "stop_check_week": 4
+  },
+  "warm": {
+    "scale_intros_per_week": 2,
+    "change_weeks_below": 3
+  },
+  "pace": {
+    "half_target_by_week": 8
+  }
+}

@@ -1,7 +1,7 @@
 # Demo script (about 4 minutes), with recording checklist
 
 **Before recording:**
-- Open https://risa-growth-center-five-beta.vercel.app at 1440×900, light mode.
+- Open https://risa-growth-center-five-beta.vercel.app at 1440×900, light mode (a private window shows the first-visit tips; click Got it or Skip).
 - Data → **Restore original dataset**, so the demo starts clean.
 - Set **Data as of** to **15/03/2025** (mid-season, when there's still time to act).
 
@@ -20,6 +20,6 @@
 | 11 | Back in the earlier chat answer | Click **Re-run with current data** and show "what changed: 17 → 18". |
 | 12 | **Actions**: click **Add task** on a stalled-deals suggestion | The task lands on the board with live evidence ("Still stalled: 5 of 5"). |
 | 13 | **Data** panel: upload a changed `.xlsx` (optional) | Validation report → Switch → every screen and the analyst use it. |
-| 14 | **Replay season** | "Every number is point-in-time, with no leakage from future data." |
+| 14 | Change **Data as of** to an earlier date | "Every number is point-in-time, with no leakage from future data." |
 
 **Afterwards:** Data → Restore original dataset.

@@ -1,19 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, ChevronDown, Pause, Play } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import { api, inr, type Task } from '../lib/api'
 import { Kpi } from '../components/dash/parts'
 import { SuggestionCard, TaskCard } from '../components/actions'
 import { BudgetPanel, CampaignsPanel, CashPanel, DataTag, DEEP_TABS, type DeepTab, FunnelPanel, PacePanel, PipelinePanel, TeamPanel } from './panels'
 
 const SEEN_KEY = 'dashboard-last-seen'
-
-function weeksBetween(start: string, end: string) {
-  const out: string[] = []
-  const d = new Date(start + 'T00:00:00'), e = new Date(end + 'T00:00:00')
-  while (d <= e) { out.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 7) }
-  if (out[out.length - 1] !== end) out.push(end)
-  return out
-}
 
 /** "Since you last looked": diff this snapshot against the one this browser saw last time (same as-of date). */
 function useSinceLastSeen(brief: any) {
@@ -47,22 +39,21 @@ function Skeleton() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pt-1 sm:px-6" aria-busy="true" aria-label="Loading the dashboard">
       <div className={`h-5 w-64 ${block}`} /><div className={`mt-3 h-8 w-full max-w-2xl ${block}`} />
-      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5 [&>*]:h-full">{[0, 1, 2, 3, 4].map(i => <div key={i} className={`h-32 ${block}`} />)}</div>
+      <div data-tour="kpis" className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5 [&>*]:h-full">{[0, 1, 2, 3, 4].map(i => <div key={i} className={`h-32 ${block}`} />)}</div>
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.35fr_1fr]"><div className={`h-72 ${block}`} /><div className={`h-72 ${block}`} /></div>
     </div>
   )
 }
 
-export default function Home({ asOf, setAsOf, owner, owners, dataVersion, refreshKey, minDate, maxDate, tab, onTab, onAsk, onNavigate, onChanged }: {
-  asOf: string; setAsOf: (d: string) => void; owner: string; owners: string[]; dataVersion: string; refreshKey: number
-  minDate: string; maxDate: string; tab: DeepTab; onTab: (t: DeepTab, scroll?: boolean) => void
+export default function Home({ asOf, owner, owners, dataVersion, refreshKey, tab, onTab, onAsk, onNavigate, onChanged }: {
+  asOf: string; owner: string; owners: string[]; dataVersion: string; refreshKey: number
+  tab: DeepTab; onTab: (t: DeepTab, scroll?: boolean) => void
   onAsk: (q: string) => void; onNavigate: (h: string) => void; onChanged: () => void
 }) {
   const [h, setH] = useState<any>(null)
   const [err, setErr] = useState('')
   const [toast, setToast] = useState('')
   const [moved, setMoved] = useState<Set<string>>(new Set())
-  const [playing, setPlaying] = useState(false)
   const [showChanges, setShowChanges] = useState(false)
   const seq = useRef(0)
   const prev = useRef<any>(null)
@@ -83,15 +74,6 @@ export default function Home({ asOf, setAsOf, owner, owners, dataVersion, refres
     }).catch(e => { if (my === seq.current) setErr(String(e.message || e)) })
   }
   useEffect(() => { load() }, [asOf, owner, dataVersion, refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const weeks = useMemo(() => weeksBetween(minDate, maxDate), [minDate, maxDate])
-  const idx = Math.max(0, weeks.findIndex(w => w >= asOf))
-  useEffect(() => {
-    if (!playing) return
-    if (idx >= weeks.length - 1) { setPlaying(false); return }
-    const t = setTimeout(() => setAsOf(weeks[idx + 1]), 1500)
-    return () => clearTimeout(t)
-  }, [playing, idx, weeks, setAsOf])
 
   const changes = useSinceLastSeen(h?.brief)
   const openTab = (t: DeepTab) => { onTab(t); setTimeout(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
@@ -118,15 +100,11 @@ export default function Home({ asOf, setAsOf, owner, owners, dataVersion, refres
           </p>
           <h1 className="mt-2 font-display text-2xl font-semibold leading-snug">{b.verdict.text}</h1>
         </div>
-        <button type="button" onClick={() => { if (!playing && idx >= weeks.length - 1) setAsOf(weeks[0]); setPlaying(p => !p) }}
-          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-surface px-3.5 py-2 text-sm ring-1 ring-line hover:ring-marigold"
-          aria-label={playing ? 'Pause replay' : 'Replay the season week by week'}>
-          {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}{playing ? `Replaying ${asOf}` : 'Replay season'}
-        </button>
+
       </div>
 
       {/* 2. KPI strip: the only row of numbers; each tile opens its deep dive */}
-      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5 [&>*]:h-full">
+      <div data-tour="kpis" className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5 [&>*]:h-full">
         <Kpi label="Confirmed partnerships" value={`${k.confirmed?.actual ?? 0} / ${k.confirmed?.goal ?? '–'}`} progress={k.confirmed?.pct_of_goal}
           sub={k.confirmed?.gap > 0 ? `${k.confirmed.gap} to go` : 'Goal met'} done={k.confirmed?.gap <= 0}
           spark={b.kpis.spark_confirmed} sparkColor="var(--color-series1)" changed={moved.has('confirmed')} onClick={() => openTab('pace')} />
@@ -148,7 +126,7 @@ export default function Home({ asOf, setAsOf, owner, owners, dataVersion, refres
 
       {/* 3. focus: what to do (filtered by View as) */}
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-        <section aria-labelledby="do-next">
+        <section aria-labelledby="do-next" data-tour="do-next">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 id="do-next" className="font-display text-lg font-semibold">Do next{b.suggestion_count > b.do_next.length ? <span className="text-muted"> ({b.do_next.length} of {b.suggestion_count})</span> : null}</h2>
             <button type="button" onClick={() => onNavigate('#/actions')} className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">All actions <ArrowRight className="h-3.5 w-3.5" /></button>

@@ -61,10 +61,10 @@ function List({ asOf, owner, owners, dataVersion, refreshKey, onNavigate, onChan
           <select value={status} onChange={e => setStatus(e.target.value)} aria-label="Filter by status" className="rounded-full bg-surface px-3 py-2 text-sm ring-1 ring-line">
             <option value="">All statuses</option>{Object.entries(STATUS_STYLE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
-          <button type="button" onClick={() => setCreating(true)} className={`inline-flex items-center gap-1.5 ${primaryBtn}`}><Plus className="h-4 w-4" /> New campaign</button>
+          <button type="button" data-tour="new-campaign" onClick={() => setCreating(true)} className={`inline-flex items-center gap-1.5 ${primaryBtn}`}><Plus className="h-4 w-4" /> New campaign</button>
         </div>
       </div>
-      <ul className="mt-6 space-y-3">
+      <ul data-tour="campaign-list" className="mt-6 space-y-3">
         {rows.map((c: any) => (
           <li key={c.campaign_id}>
             <button type="button" onClick={() => onNavigate(`#/campaigns/${c.campaign_id}`)}

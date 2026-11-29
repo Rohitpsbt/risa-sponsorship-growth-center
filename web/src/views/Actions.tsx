@@ -59,7 +59,7 @@ export default function Actions({ asOf, owner, owners, dataVersion, refreshKey, 
       )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(320px,1fr)_2.2fr]">
-        <section aria-labelledby="suggested">
+        <section aria-labelledby="suggested" data-tour="suggested">
           <div className="mb-3 flex items-baseline justify-between">
             <h2 id="suggested" className="font-display text-lg font-semibold">Suggested <span className="text-muted">({d.suggestions.length})</span></h2>
           </div>
@@ -70,7 +70,7 @@ export default function Actions({ asOf, owner, owners, dataVersion, refreshKey, 
           {hiddenText && <p className="mt-3 text-xs text-muted">Hidden: {hiddenText}.</p>}
         </section>
 
-        <section aria-labelledby="board">
+        <section aria-labelledby="board" data-tour="board">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="board" className="font-display text-lg font-semibold">Board</h2>
             {resolvedOpen > 0 && (

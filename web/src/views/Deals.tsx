@@ -73,7 +73,7 @@ export default function Deals({ asOf, owner, owners, dataVersion, refreshKey, on
         <button type="button" onClick={() => setCreating(true)} className={`inline-flex items-center gap-1.5 ${primaryBtn}`}><Plus className="h-4 w-4" /> New deal</button>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div data-tour="deal-tools" className="mt-4 flex flex-wrap items-center gap-2">
         <label className="relative">
           <span className="sr-only">Search brands</span>
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted" />
@@ -95,7 +95,7 @@ export default function Deals({ asOf, owner, owners, dataVersion, refreshKey, on
 
       {view === 'board' ? (
         <>
-          <div className="mt-5 grid gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <div data-tour="deal-board" className="mt-5 grid gap-3 md:grid-cols-3 xl:grid-cols-5">
             {cols.map(stage => {
               const items = deals.filter(x => x.stage === stage).sort((a, b) => Number(b.stalled) - Number(a.stalled) || b.days_in_stage - a.days_in_stage)
               const total = items.reduce((s, x) => s + (stage === 'partner_confirmed' ? x.confirmed_value_inr : x.proposed_value_inr), 0)

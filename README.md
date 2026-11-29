@@ -14,12 +14,14 @@ This is the command centre a festival sponsorship team would use to run the seas
 
 | Screen | What it answers | Highlights |
 |---|---|---|
-| **Dashboard** | How are we doing, what should I do now, and why? | Status sentence, 5 KPIs (confirmed vs goal, qualified vs goal, **cash collected**, open pipeline, projected at event), "Do next" suggestions with one-click **Add task**, due tasks, and deep-dive tabs (Pace, Funnel, Campaigns, Pipeline, Team, Cash, Budget). **Replay season** steps through the data week by week. |
+| **Dashboard** | How are we doing, what should I do now, and why? | Status sentence, 5 KPIs (confirmed vs goal, qualified vs goal, **cash collected**, open pipeline, projected at event), "Do next" suggestions with one-click **Add task**, due tasks, and deep-dive tabs (Pace, Funnel, Campaigns, Pipeline, Team, Cash, Budget). |
 | **Actions** | What are we doing about it? | Suggested actions next to a To do / In progress / Done board. Each task re-checks its own evidence against live data (e.g. "4 of 5 stalled deals moved"). Suggestions can be snoozed or dismissed. |
 | **Campaigns** | Which campaigns do we scale, change or stop? | Status, owner, dates, goals and budget, all editable. **Record decision** (scale / change / stop / keep) saves the reason with the data at that moment, then shows "in the N days since: +X confirmed". |
 | **Deals** | Where is each sponsor? | Pipeline board with drag or "Move to…", confirmed value, lost reason, **Undo**, PO / invoice / payment recording, and a full deal history. |
-| **Analyst** (⌘K anywhere) | Explain it, dig deeper, act on it | Grounded answers. Every number links to its source, and a badge says whether the answer is grounded, a judgement, or something the data can't answer. Tasks, deal moves and campaign changes are **proposed and only applied when you confirm**. |
+| **Ask AI** (button bottom-right, ⌘K anywhere) | Explain it, dig deeper, act on it | Grounded answers. Every number links to its source, and a badge says whether the answer is grounded, a judgement, or something the data can't answer. Tasks, deal moves and campaign changes are **proposed and only applied when you confirm**. |
 | **Data panel** (sidebar) | Can I test with my own data? | Upload a changed workbook (`.xlsx` or a `.zip` of CSVs). It's validated and dry-run before you switch. Also: restore original, reset deal edits, load or remove a simulated cash sample. |
+
+**Guided tips:** the first time you open each screen, a 2–3 step tour explains what it does and points to **Ask AI**. The **?** button in the header replays it.
 
 **As-of date** (top right): every number is recomputed as it stood at the end of that day (IST), with nothing from later dates leaking in. **View as** filters actions, tasks, campaigns and deals to one owner.
 

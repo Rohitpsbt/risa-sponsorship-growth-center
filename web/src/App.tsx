@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, Maximize2, Menu, Moon, Sparkles, Sun, UserRound, X } from 'lucide-react'
+import { CalendarDays, CircleHelp, Maximize2, Menu, Moon, Sparkles, Sun, UserRound, X } from 'lucide-react'
 import { api, streamChat, type Conversation, type Meta, type Msg } from './lib/api'
 import ChatThread from './components/ChatThread'
 import { Sidebar } from './components/Shell'
@@ -8,6 +8,7 @@ import { DEEP_TABS, type DeepTab } from './views/panels'
 import Actions from './views/Actions'
 import Campaigns from './views/Campaigns'
 import Deals from './views/Deals'
+import Tour, { useTour } from './components/Tour'
 
 export type View = 'dashboard' | 'actions' | 'campaigns' | 'deals' | 'chat'
 type Route = { view: View; tab: DeepTab; id?: string }
@@ -57,6 +58,9 @@ export default function App() {
   })
 
   useEffect(() => { document.documentElement.dataset.theme = theme; store('theme', theme) }, [theme])
+  const tour = useTour(route.view)
+  const [askUsed, setAskUsed] = useState(() => stored('ask-used', '') === '1')
+  const openAsk = () => { setDrawer(true); if (!askUsed) { setAskUsed(true); store('ask-used', '1') } }
   useEffect(() => { store('view-as', owner) }, [owner])
 
   const navigate = useCallback((hash: string) => {
@@ -98,7 +102,7 @@ export default function App() {
   // ⌘K / Ctrl+K toggles the analyst drawer from anywhere; Esc closes it.
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (route.view !== 'chat') setDrawer(d => !d) }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (route.view !== 'chat') { setDrawer(d => !d); setAskUsed(true); store('ask-used', '1') } }
       if (e.key === 'Escape') setDrawer(false)
     }
     addEventListener('keydown', on)
@@ -186,12 +190,15 @@ export default function App() {
                 </select>
               </label>
             )}
-            <label className="flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm ring-1 ring-line" title="Everything uses data up to the end of this day">
+            <label data-tour="as-of" className="flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm ring-1 ring-line" title="Everything uses data up to the end of this day">
               <CalendarDays className="hidden h-4 w-4 text-muted sm:block" />
               <span className="hidden text-muted sm:inline">Data as of</span>
               <input type="date" value={asOf} min={meta?.as_of_min} max={meta?.as_of_max} onChange={e => e.target.value && setAsOf(e.target.value)}
                 className="bg-transparent text-ink outline-none" aria-label="Data as of date" />
             </label>
+            <button type="button" onClick={tour.start} className="rounded-full p-2 hover:bg-sunken" aria-label="Show tips for this screen" title="Show tips for this screen">
+              <CircleHelp className="h-5 w-5" />
+            </button>
             <button type="button" onClick={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))} className="rounded-full p-2 hover:bg-sunken"
               aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
@@ -201,9 +208,8 @@ export default function App() {
 
         {route.view === 'chat' ? thread(false) : (
           <div className="flex-1 overflow-y-auto">
-            {route.view === 'dashboard' && <Home asOf={asOf} setAsOf={setAsOf} owner={owner} owners={owners} dataVersion={dataVersion}
-              refreshKey={refreshKey} minDate={meta?.as_of_min ?? '2025-01-15'} maxDate={meta?.as_of_max ?? '2025-04-20'}
-              tab={route.tab} onTab={t => { const h = `#/dashboard/${t}`; if (location.hash !== h) history.replaceState(null, '', h); setRoute(parseHash()) }}
+            {route.view === 'dashboard' && <Home asOf={asOf} owner={owner} owners={owners} dataVersion={dataVersion}
+              refreshKey={refreshKey} tab={route.tab} onTab={t => { const h = `#/dashboard/${t}`; if (location.hash !== h) history.replaceState(null, '', h); setRoute(parseHash()) }}
               onAsk={askAnalyst} onNavigate={navigate} onChanged={tasksChanged} />}
             {route.view === 'actions' && <Actions asOf={asOf} owner={owner} owners={owners} dataVersion={dataVersion} refreshKey={refreshKey}
               onAsk={askAnalyst} onChanged={tasksChanged} />}
@@ -216,11 +222,20 @@ export default function App() {
       </main>
 
       {route.view !== 'chat' && !drawer && (
-        <button type="button" onClick={() => setDrawer(true)} aria-label="Ask the analyst (Command K)"
-          className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-medium text-paper shadow-lg hover:shadow-xl">
-          <Sparkles className="h-4 w-4 text-marigold" /> Ask <kbd className="hidden rounded bg-paper/15 px-1.5 text-[10px] sm:inline">⌘K</kbd>
-        </button>
+        <div className="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-2">
+          {!askUsed && !tour.open && (
+            <p className="max-w-[230px] rounded-2xl bg-surface px-3 py-2 text-xs leading-snug shadow-lg ring-1 ring-line">
+              <span className="font-semibold">Ask AI</span> questions about your data, or tell it to do things: create tasks, move deals, stop campaigns. You confirm first.
+            </p>
+          )}
+          <button type="button" data-tour="ask" onClick={openAsk} aria-label="Ask AI (Command K)"
+            className={`relative inline-flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-medium text-paper shadow-lg hover:shadow-xl ${!askUsed ? 'ring-4 ring-marigold/40' : ''}`}>
+            {!askUsed && <span className="pulse-dot absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-marigold" aria-hidden />}
+            <Sparkles className="h-4 w-4 text-marigold" /> Ask AI <kbd className="hidden rounded bg-paper/15 px-1.5 text-[10px] sm:inline">⌘K</kbd>
+          </button>
+        </div>
       )}
+      {tour.open && <Tour key={route.view} view={route.view} onClose={tour.close} />}
 
       {/* Analyst drawer: chat without leaving the current screen */}
       {drawer && route.view !== 'chat' && (

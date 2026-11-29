@@ -36,7 +36,7 @@ export default function ChatThread({ msgs, busy, dataVersion, owners, asOf, acto
     ) : (
       <>
         <div className="flex flex-1 flex-col overflow-y-auto"><EmptyState onSend={onSend} /></div>
-        <div className="mx-auto w-full max-w-3xl px-4 pb-6 pt-2"><Composer onSend={onSend} busy={busy} autoFocus /></div>
+        <div data-tour="composer" className="mx-auto w-full max-w-3xl px-4 pb-6 pt-2"><Composer onSend={onSend} busy={busy} autoFocus /></div>
       </>
     )
   }
@@ -57,7 +57,7 @@ export default function ChatThread({ msgs, busy, dataVersion, owners, asOf, acto
           <div ref={bottom} />
         </div>
       </div>
-      <div className={`mx-auto w-full ${width} px-4 pb-5 pt-2`}>
+      <div data-tour="composer" className={`mx-auto w-full ${width} px-4 pb-5 pt-2`}>
         <Composer onSend={onSend} busy={busy} />
         <p className="mt-2 text-center text-[11px] text-muted">Answers use sponsorship data up to {asOf}. Dotted figures show their source; orange ones could not be traced.</p>
       </div>

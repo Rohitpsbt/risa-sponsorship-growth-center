@@ -73,11 +73,12 @@ function ResetData() {
 
 function DataSheet({ onClose }: { onClose: () => void }) {
   const [active, setActive] = useState<any>(null)
+  const [demo, setDemo] = useState<any>(null)
   const [report, setReport] = useState<any>(null)
   const [keep, setKeep] = useState(true)
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
-  const load = () => api.activeDataset().then(setActive).catch(() => {})
+  const load = () => { api.activeDataset().then(setActive).catch(() => {}); api.demoWorkspace().then(setDemo).catch(() => {}) }
   useEffect(() => { load() }, [])
   const run = async (key: string, fn: () => Promise<any>, done: string) => {
     setBusy(key); setMsg('')
@@ -123,6 +124,14 @@ function DataSheet({ onClose }: { onClose: () => void }) {
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" className={btn} disabled={!!busy} onClick={() => confirm('Remove deal moves, new deals and value edits made in the app? Campaign settings, tasks and chats are kept.') && run('reset', () => api.resetData(false), 'Deal edits removed.')}>Reset deal edits</button>
           <button type="button" className={`${btn} text-stop`} disabled={!!busy} onClick={() => confirm('Restore the original dataset and clear campaign settings, decisions, budgets edits and cash records? Tasks and chats are kept.') && run('orig', () => api.restoreOriginal(), 'Original dataset restored.')}>Restore original dataset</button>
+        </div>
+
+        <h3 className="mt-5 font-medium">Demo workspace</h3>
+        <p className="mt-1 text-xs text-muted">Fills the empty areas with sample team activity: a task board across To do, In progress and Done (several tied to real deals), three past campaign decisions and campaign goals. It is sample data, not part of the dataset, and can be removed.</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button type="button" className={btn} disabled={!!busy} onClick={() => run('demo', () => api.loadDemoWorkspace(), 'Demo workspace loaded. Look at Actions and Campaigns.')}>{demo?.loaded ? 'Reload demo workspace' : 'Load demo workspace'}</button>
+          <button type="button" className={btn} disabled={!!busy || !demo?.loaded} onClick={() => run('undemo', () => api.removeDemoWorkspace(), 'Demo workspace removed.')}>Remove</button>
+          {demo?.loaded && <span className="text-xs text-muted">{demo.tasks} tasks, {demo.decisions} decision events loaded</span>}
         </div>
 
         <h3 className="mt-5 font-medium">Cash collection sample</h3>

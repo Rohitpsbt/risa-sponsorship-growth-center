@@ -642,6 +642,25 @@ def cash(as_of: str = m.DEFAULT_AS_OF):
     return _j(A.cash_summary(as_of))
 
 
+@app.get("/api/data/demo-workspace")
+def demo_status():
+    return mg.demo_workspace_status()
+
+
+@app.post("/api/data/demo-workspace")
+def load_demo_workspace():
+    r = mg.load_demo_workspace()
+    _dash_cache.clear(); _brief_cache.clear()
+    return r
+
+
+@app.delete("/api/data/demo-workspace")
+def remove_demo_workspace():
+    r = mg.remove_demo_workspace()
+    _dash_cache.clear(); _brief_cache.clear()
+    return r
+
+
 @app.post("/api/data/sample-collections")
 def load_sample_collections():
     return mg.load_sample_collections()

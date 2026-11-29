@@ -19,7 +19,7 @@ This is the command centre a festival sponsorship team would use to run the seas
 | **Campaigns** | Which campaigns do we scale, change or stop? | Status, owner, dates, goals and budget, all editable. **Record decision** (scale / change / stop / keep) saves the reason with the data at that moment, then shows "in the N days since: +X confirmed". |
 | **Deals** | Where is each sponsor? | Pipeline board with drag or "Move to…", confirmed value, lost reason, **Undo**, PO / invoice / payment recording, and a full deal history. |
 | **GOD mode** (**Ask AI** button bottom-right, ⌘K anywhere) | Explain it, dig deeper, act on it | Grounded answers. Every number links to its source, and a badge says whether the answer is grounded, a judgement, or something the data can't answer. Tasks, deal moves and campaign changes are **proposed and only applied when you confirm**. |
-| **Data panel** (sidebar) | Can I test with my own data? | Upload a changed workbook (`.xlsx` or a `.zip` of CSVs). It's validated and dry-run before you switch. Also: restore original, reset deal edits, load or remove a simulated cash sample. |
+| **Data panel** (sidebar) | Can I test with my own data? | Upload a changed workbook (`.xlsx` or a `.zip` of CSVs). It's validated and dry-run before you switch. Also: restore original, reset deal edits, load or remove a **demo workspace** (sample team tasks across To do / In progress / Done, three past campaign decisions and campaign goals; sample activity, not part of the dataset) and a simulated cash sample. |
 
 **Guided tips:** the first time you open each screen, a 2–3 step tour explains what it does and points to **Ask AI / GOD mode**. The **?** button in the header replays it.
 
@@ -33,6 +33,7 @@ This is the command centre a festival sponsorship team would use to run the seas
 | Campaign budgets and spend | `data/assumptions.json`. The dataset has no spend data; each line states its basis (e.g. LinkedIn Sales Navigator about ₹6,500 a month × 3). Spend accrues evenly over the days a campaign is active. | **Assumption**, tagged in the UI |
 | Scale / change / stop thresholds | The strategy deck (slide 3), in `data/thresholds.json`, editable | **Team rule** |
 | POs, invoices, payments ("cash collected") | Entered in the app. The dataset has **no payment data**, so the app shows "Not tracked" until something is recorded. An optional **simulated** sample (assumed lags) can be loaded and removed. | **Team-entered / Simulated**, tagged |
+| Demo workspace: sample tasks, three past campaign decisions, campaign goals | Created by `Data → Load demo workspace`, so a first-time viewer sees a working board. Tagged `source='demo'` and removable in one click. | **Sample**, labelled in the Data panel |
 
 Rules from the dataset's own notes that the app enforces:
 - identical repeated IDs (import retries) are removed; 6 rows were dropped;

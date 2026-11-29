@@ -527,6 +527,116 @@ def campaign_events(cid):
     return rows
 
 
+# ------------------------------------------------------------------ demo workspace (sample team activity)
+def _demo_state():
+    r = m._q("SELECT value FROM app_settings WHERE key = 'demo_workspace'")
+    return json.loads(r.value[0]) if len(r) else None
+
+
+def demo_workspace_status():
+    st = _demo_state()
+    return {"loaded": bool(st), "tasks": len(st["task_ids"]) if st else 0, "decisions": len(st["event_ids"]) if st else 0}
+
+
+def load_demo_workspace():
+    """Fill the empty areas with realistic SAMPLE team activity so a first-time viewer sees a working product:
+    a task board across To do / In progress / Done (several tied to real data so they re-check themselves),
+    three past campaign decisions with evidence snapshots, and per-campaign goals. Everything is tagged
+    source='demo' / recorded in app_settings so remove_demo_workspace() can undo it exactly."""
+    import analytics as A
+    remove_demo_workspace()
+    plan_date = "2025-03-15"  # the revised-plan day: suggestions at that date are real, entity ids exist
+    sug = {x["key"]: x for x in A.alerts(plan_date)["alerts"]}
+    with _con() as con:
+        ev0 = con.execute("SELECT COALESCE(MAX(id), 0) FROM campaign_events").fetchone()[0]
+        cl0 = con.execute("SELECT COALESCE(MAX(id), 0) FROM change_log").fetchone()[0]
+    task_ids = []
+
+    def task(title, owner, due, status, rationale=None, linked=None, key=None, kind=None, ids=None, prio=None):
+        r = m.create_task(title, owner, due, linked, rationale, suggestion_key=key, kind=kind, entity_ids=ids, priority=prio, status=status)
+        with _con() as c:
+            c.execute("UPDATE tasks SET source = 'demo' WHERE task_id = ?", (r["created_task_id"],))
+        task_ids.append(r["created_task_id"])
+
+    def from_sug(key, owner, due, status):
+        s = sug.get(key)
+        if not s:
+            return
+        t = s["task"]
+        task(t["title"], owner, due, status, t.get("rationale"), t.get("linked_entity"), key, s["kind"], s["entity_ids"], s["severity"])
+
+    from_sug("pace", "Riya Kapoor", "2025-04-18", "in_progress")
+    from_sug("stalled:T05", "Nisha Rao", "2025-04-17", "in_progress")
+    from_sug("stalled:T03", "Meera Iyer", "2025-04-22", "todo")
+    from_sug("stalled:T01", "Riya Kapoor", "2025-04-24", "todo")
+    from_sug("campaign_review:SC01", "Kabir Shah", "2025-04-25", "todo")
+    from_sug("campaign_review:SC06", "Kabir Shah", "2025-04-10", "done")
+    task("Send the revised sponsorship deck to Evergreen Living", "Riya Kapoor", "2025-04-08", "done",
+         "They asked for the creator-activation option before negotiating.")
+    task("Update the CRM with the revised target plan (55 qualified / 28 confirmed)", "Kabir Shah", "2025-03-17", "done")
+    task("Draft the renewal pitch for last year's sponsors", "Meera Iyer", "2025-04-21", "in_progress",
+         "Renew and revive: eight renewals and ten open leads were planned for the first three weeks.")
+    task("Collect POs and invoices for the confirmed partnerships", "Riya Kapoor", "2025-04-23", "todo",
+         "Deck rule: a PO within 7 days of signing. Record each one on the Deals board.")
+    task("Prepare the post-event sponsor report", "Nisha Rao", "2025-04-28", "todo",
+         "Footfall, sponsor activations and a thank-you note for every confirmed partner.")
+
+    # past decisions (not 'stop': stopping would change a campaign's status) + goals
+    budget_before = {}
+    decisions = [
+        ("SC02", "keep", "2025-03-10", "Riya Kapoor", None,
+         "Warm introductions are our best channel: 8 of 9 introductions are confirmed. The deck says never stop the warm network."),
+        ("SC05", "scale", "2025-03-12", "Nisha Rao", 18000,
+         "Creator referrals confirm at about 40%: raise the gifting budget to reach more referrers."),
+        ("SC03", "change", "2025-03-18", "Riya Kapoor", None,
+         "LinkedIn replies well (about 26% positive) but none has confirmed yet: halve the sends and target partnership leads only."),
+    ]
+    with _con() as c:
+        for cid, *_ in decisions:
+            b = c.execute("SELECT budget_inr, planned_spend_inr FROM campaign_budgets WHERE sponsor_campaign_id = ?", (cid,)).fetchone()
+            budget_before[cid] = [b["budget_inr"], b["planned_spend_inr"]] if b else None
+    for cid, decision, date, who, new_budget, why in decisions:
+        record_decision(cid, decision, why, date, actor=who, new_budget=new_budget, review_task=False)
+
+    goals = {"SC01": 3, "SC02": 10, "SC03": 3, "SC04": 8, "SC05": 10, "SC06": 3}
+    goals_before = {}
+    with _con() as c:
+        for cid, g in goals.items():
+            row = c.execute("SELECT goal_confirmed FROM campaign_settings WHERE sponsor_campaign_id = ?", (cid,)).fetchone()
+            goals_before[cid] = "absent" if row is None else row["goal_confirmed"]
+            c.execute("INSERT OR IGNORE INTO campaign_settings (sponsor_campaign_id) VALUES (?)", (cid,))
+            c.execute("UPDATE campaign_settings SET goal_confirmed = ?, updated_at = datetime('now','localtime') WHERE sponsor_campaign_id = ?", (g, cid))
+        ev_ids = [r[0] for r in c.execute("SELECT id FROM campaign_events WHERE id > ?", (ev0,)).fetchall()]
+        cl_ids = [r[0] for r in c.execute("SELECT id FROM change_log WHERE id > ?", (cl0,)).fetchall()]
+        state = {"task_ids": task_ids, "event_ids": ev_ids, "change_ids": cl_ids, "budget_before": budget_before, "goals_before": goals_before}
+        c.execute("INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)", ("demo_workspace", json.dumps(state)))
+    return demo_workspace_status()
+
+
+def remove_demo_workspace():
+    st = _demo_state()
+    if not st:
+        return {"loaded": False, "tasks": 0, "decisions": 0}
+    with _con() as c:
+        for tid in st["task_ids"]:
+            c.execute("DELETE FROM tasks WHERE task_id = ?", (tid,))
+        for eid in st["event_ids"]:
+            c.execute("DELETE FROM campaign_events WHERE id = ?", (eid,))
+        for lid in st["change_ids"]:
+            c.execute("DELETE FROM change_log WHERE id = ?", (lid,))
+        for cid, b in st["budget_before"].items():
+            if b:
+                c.execute("UPDATE campaign_budgets SET budget_inr = ?, planned_spend_inr = ? WHERE sponsor_campaign_id = ?", (b[0], b[1], cid))
+        for cid, g in st["goals_before"].items():
+            if g == "absent":
+                c.execute("DELETE FROM campaign_settings WHERE sponsor_campaign_id = ?", (cid,))
+            else:
+                c.execute("UPDATE campaign_settings SET goal_confirmed = ? WHERE sponsor_campaign_id = ?", (g, cid))
+        c.execute("DELETE FROM app_settings WHERE key = 'demo_workspace'")
+        c.execute("DELETE FROM suggestion_state")
+    return demo_workspace_status()
+
+
 # ------------------------------------------------------------------ resets
 def reset(full=False):
     """Data reset restores the source dataset (deal edits and app-created deals are removed).
@@ -537,6 +647,7 @@ def reset(full=False):
             for t in MANAGE_TABLES:
                 con.execute(f"DELETE FROM {t}")
             con.execute("DELETE FROM campaign_budgets")
+            con.execute("DELETE FROM app_settings WHERE key = 'demo_workspace'")
     ingest(db_path=m.DB, verbose=False)
     if full:
         ensure_budgets(m.DB)

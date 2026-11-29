@@ -68,6 +68,9 @@ export const api = {
   brands: (q: string) => fetch(`/api/brands?q=${encodeURIComponent(q)}`).then(j<any[]>),
   recordCollection: (id: string, body: { status: string; event_date: string; amount_inr?: number; due_date?: string; note?: string; actor?: string }) =>
     send('POST', `/api/deals/${id}/collections`, body).then(j<any>),
+  demoWorkspace: () => fetch('/api/data/demo-workspace').then(j<any>),
+  loadDemoWorkspace: () => send('POST', '/api/data/demo-workspace').then(j<any>),
+  removeDemoWorkspace: () => send('DELETE', '/api/data/demo-workspace').then(j<any>),
   loadSampleCollections: () => send('POST', '/api/data/sample-collections').then(j<any>),
   clearSampleCollections: () => send('DELETE', '/api/data/sample-collections').then(j<any>),
   campaigns: (asOf: string, owner: string) => fetch(`/api/campaigns?as_of=${asOf}&owner=${encodeURIComponent(owner)}`).then(j<any>),

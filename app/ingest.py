@@ -69,7 +69,7 @@ def ensure_task_schema(db_path=DB):
         created_at TEXT DEFAULT (datetime('now','localtime')))""")
     have = set(db.table_columns(con, "tasks"))
     for col, decl in [("suggestion_key", "TEXT"), ("kind", "TEXT"), ("entity_ids", "TEXT"),
-                      ("priority", "TEXT"), ("updated_at", "TEXT")]:
+                      ("priority", "TEXT"), ("updated_at", "TEXT"), ("source", "TEXT")]:
         if col not in have:
             con.execute(f"ALTER TABLE tasks ADD COLUMN {col} {decl}")
     con.execute("UPDATE tasks SET status = 'todo' WHERE status = 'open' OR status IS NULL")

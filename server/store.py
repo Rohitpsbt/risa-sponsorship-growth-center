@@ -19,7 +19,7 @@ def con():
     return db.connect(m.DB)
 
 
-SCHEMA_VERSION = 4  # bump when tables / views / triggers change
+SCHEMA_VERSION = 5  # bump when tables / views / triggers change
 
 
 def ensure_tables():

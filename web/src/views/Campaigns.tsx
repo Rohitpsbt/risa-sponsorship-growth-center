@@ -139,7 +139,7 @@ function Workspace({ id, asOf, owner, owners, dataVersion, refreshKey, onNavigat
           </div>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => onAsk(`Should we scale, change or stop ${meta.campaign_name}? Explain with the data.`)} className="inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm text-muted ring-1 ring-line hover:text-ink">Ask analyst <ArrowUpRight className="h-3.5 w-3.5" /></button>
+          <button type="button" onClick={() => onAsk(`Should we scale, change or stop ${meta.campaign_name}? Explain with the data.`)} className="inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm text-muted ring-1 ring-line hover:text-ink">Ask GOD mode <ArrowUpRight className="h-3.5 w-3.5" /></button>
           <button type="button" onClick={() => setDeciding(true)} className={`inline-flex items-center gap-1.5 ${primaryBtn}`}><Gavel className="h-4 w-4" /> Record decision</button>
         </div>
       </div>

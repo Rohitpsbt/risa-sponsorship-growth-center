@@ -178,3 +178,27 @@ def test_no_po_suggestion_resolves_and_sample_roundtrip():
         assert A.task_evidence({"kind": "no_po", "entity_ids": sug["entity_ids"]}, "2025-03-15")["state"] == "resolved"
     mg.clear_sample_collections()
     assert m._q("SELECT COUNT(*) n FROM collections WHERE source='simulated'").n[0] == 0
+
+
+def test_demo_workspace_fills_and_removes_cleanly():
+    mg.remove_demo_workspace()  # the copied DB may already have it loaded: start from the clean state
+    budget0 = m._q("SELECT budget_inr FROM campaign_budgets WHERE sponsor_campaign_id='SC05'").budget_inr[0]
+    r = mg.load_demo_workspace()
+    assert r["loaded"] and r["tasks"] >= 10 and r["decisions"] >= 3
+    tasks = m.list_tasks()["tasks"]
+    by = {s: sum(1 for t in tasks if t["status"] == s) for s in ("todo", "in_progress", "done")}
+    assert all(n >= 2 for n in by.values()), by
+    assert any(t["kind"] == "stalled" and t["entity_ids"] for t in tasks)  # tied to real deals, evidence works
+    camp = {c["campaign_id"]: c for c in A.campaign_list("2025-04-20")["campaigns"]}
+    assert camp["SC02"]["goal"]["confirmed"] == 10
+    assert any(e["type"] == "decision" and e["decision"] == "scale" for e in mg.campaign_events("SC05"))
+    assert m._q("SELECT budget_inr FROM campaign_budgets WHERE sponsor_campaign_id='SC05'").budget_inr[0] == 18000
+    # suggestions that already have a task are no longer offered again
+    keys = [s["key"] for s in A.actions("2025-03-15")["suggestions"]]
+    assert "pace" not in keys and "stalled:T05" not in keys
+    mg.load_demo_workspace()  # idempotent: reloading does not duplicate
+    assert len(m.list_tasks()["tasks"]) == len(tasks)
+    mg.remove_demo_workspace()
+    assert m.list_tasks()["tasks"] == [] and mg.campaign_events("SC05") == []
+    assert m._q("SELECT budget_inr FROM campaign_budgets WHERE sponsor_campaign_id='SC05'").budget_inr[0] == budget0
+    assert m._q("SELECT COUNT(*) n FROM campaign_settings").n[0] == 0 and not mg.demo_workspace_status()["loaded"]

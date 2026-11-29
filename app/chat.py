@@ -212,7 +212,7 @@ class Analyst:
         """auto_retry=True waits out short per-minute limits (used by evals);
         the UI uses False so the user sees a clear rate-limit message instead of a frozen spinner."""
         opts = types.HttpOptions(api_version="v1beta",
-                                 timeout=30_000,  # ms; a hung model is skipped, not waited on for minutes
+                                 timeout=15_000,  # ms; a slow model is skipped quickly (serverless functions have a hard time limit)
                                  retry_options=types.HttpRetryOptions(attempts=1))  # our fallback chain retries
         keys = [api_key] if api_key else api_keys()
         self.clients = [genai.Client(api_key=k, http_options=opts) for k in keys]
@@ -275,10 +275,13 @@ class Analyst:
     def _generate(self, cfg, rounds=6):
         """Try each model in MODELS; skip ones that are rate-limited (429), overloaded (5xx),
         unavailable (404) or hung (timeout). If all are limited: wait (auto_retry) or raise RateLimited."""
+        deadline = time.time() + float(os.getenv("CHAT_DEADLINE_S", "45"))
         for _ in range(rounds):
             waits, all_daily = [], True
             for ki, model in [(ki, mdl) for mdl in MODELS for ki in range(len(self.clients))]:
                 slot = (ki, model)
+                if time.time() > deadline:  # answer before the platform kills the request
+                    raise RateLimited(30)
                 if _exhausted.get(slot, 0) > time.time():
                     waits.append(_exhausted[slot] - time.time())
                     continue

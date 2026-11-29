@@ -9,7 +9,7 @@
   ],
   "functions": {
     "api/index.py": {
-      "maxDuration": 60,
+      "maxDuration": 120,
       "includeFiles": "{app/**,server/**,data/assumptions.json,data/thresholds.json,Sponsor Dataset.xlsx}"
     }
   },
